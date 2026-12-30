@@ -79,6 +79,12 @@ test('com a página hospedada fora, só cuida das salas e aponta o endereço cer
   assert.equal((await pedir('/saude')).codigo, 200); const a = await entrar(); a.diz('salas'); await a.carta('salas');
 });
 
+test('cópia do jogo em outro site não usa este servidor', async t => {
+  const { entrar } = await ligarServidor(t, { pagina: 'https://exemplo.test/jogo/' }), de = origin => entrar(undefined, { origin });
+  for (const o of ['https://outro.test', 'http://exemplo.test', 'https://exemplo.test.outro.test', 'null']) { const c = await de(o); await c.ate(() => c.fim); assert.deepEqual(c.fim, { cod: 1008, por: 'origem' }, o); }
+  const a = await de('https://exemplo.test'); a.diz('salas'); await a.carta('salas');
+});
+
 test('gastou o tráfego: quem está jogando termina, ninguém começa outra', async t => {
   const { entrar } = await ligarServidor(t, { trafego: { bytes: 6000, porDia: 0 } }), a = await entrar();
   a.diz('criar', { publica: false, nivel: 0, nome: 'Ana' }); await a.carta('entrou'); a.diz('comecar'); await a.ate(() => a.estados.length > 60, 8000);   // passou do limite e continua recebendo

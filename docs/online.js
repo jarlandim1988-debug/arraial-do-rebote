@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id), NOMES = { terreiro: 'Terreiro', fogueira: 'Fogueira', ventania: 'Ventania' }, NIVEL = ['fácil', 'médio', 'difícil'];
   const AVISOS = {
     codigo: 'Esse código não abre nenhuma sala. Confira com quem criou.', muitas: 'Foram muitas tentativas seguidas. Espere 1 minuto.', cheia: 'Essa sala já está com 4 pessoas.', sumiu: 'Essa sala já fechou.',
-    lotado: 'O servidor está cheio agora. Tente daqui a pouco.', descanso: 'O servidor já jogou demais e está descansando. Tente mais tarde.', versao: 'Saiu uma versão nova do jogo. Atualize a página para jogar online.', parada: 'A sala ficou 10 minutos parada e fechou.', defeito: 'Deu um problema nessa sala e ela fechou.',
+    lotado: 'O servidor está cheio agora. Tente daqui a pouco.', descanso: 'O servidor já jogou demais e está descansando. Tente mais tarde.', origem: 'Esta cópia do jogo ainda não tem um servidor de salas próprio.', versao: 'Saiu uma versão nova do jogo. Atualize a página para jogar online.', parada: 'A sala ficou 10 minutos parada e fechou.', defeito: 'Deu um problema nessa sala e ela fechou.',
     trocou: 'Você abriu esta sala em outra aba.', excesso: 'A conexão foi encerrada pelo servidor.', 'sem-servidor': 'Não deu para falar com o servidor. Confira a internet e tente de novo.', fechou: 'O servidor encerrou a conexão.',
   };
   const FICHA = 'arraial-ficha', { cfg } = Jogo, bichos = Jogo.retratos();

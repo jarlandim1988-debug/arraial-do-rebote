@@ -162,7 +162,7 @@ function criarSalas({ agora = () => performance.now(), limites, podeComecar = ()
       const s = i.pessoa && i.pessoa.sala; if (!s || s.partida || agora() < s.libera) return;
       if (!podeComecar()) return erro(c, 'descanso');
       s.partida = Partida.criar({ arena: s.arena, nivel: s.nivel, gente: s.lugares.map(l => !!l.pessoa), semente: randomInt(2 ** 31), serie: (s.serie + 1) & 255 });
-      s.fase = 'jogo'; s.serie = s.partida.serie; s.prox = agora(); s.passos = 0;
+      s.fase = 'jogo'; s.serie = s.partida.serie; s.prox = s.vista = agora(); s.passos = 0;
       for (const p of pessoas(s)) if (!presente(p)) presenca(p);
       avisar(s);
     },
@@ -193,6 +193,7 @@ function criarSalas({ agora = () => performance.now(), limites, podeComecar = ()
   function jogar(s, t) {
     const vendo = pessoas(s).filter(presente);
     if (!vendo.length) { s.prox = t; return; }        // ninguém olhando: congela
+    s.vista = t;
     if (t - s.prox > 250) s.prox = t - 250;           // engasgou: não tenta recuperar tudo de uma vez
     while (s.prox <= t) {
       s.prox += 1000 / Pacote.TIQUES; s.passos++;
@@ -209,7 +210,8 @@ function criarSalas({ agora = () => performance.now(), limites, podeComecar = ()
   function faxina(t) {
     for (const s of salas.values()) {
       for (const p of pessoas(s)) if (!p.c && t - p.caiu > L.volta) liberar(p);
-      if (salas.has(s.id) && !s.partida && t - s.mexida > L.parada) fecharSala(s, 'parada');
+      // Na espera conta quem mexe; no jogo, quem olha. Uma aba esquecida não pode segurar o servidor acordado.
+      if (salas.has(s.id) && t - (s.partida ? s.vista : s.mexida) > L.parada) fecharSala(s, 'parada');
     }
     for (const [c, i] of conexoes) if (!i.pessoa && t - i.mexeu > L.parada) c.fechar(4000, 'parada');
     for (const [k, v] of ips) if (!v.n && v.criar.cheio() && v.erros.cheio()) ips.delete(k);

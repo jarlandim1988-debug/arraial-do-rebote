@@ -43,6 +43,7 @@ function criarServidor({ limites, proxy = false, pulsoMs = 10000, pagina = '', t
   let sobra = trafego ? trafego.bytes : Infinity, encheu = performance.now();
   const temTrafego = () => { if (trafego) { const a = performance.now(); sobra = Math.min(trafego.bytes, sobra + (a - encheu) * trafego.porDia / 864e5); encheu = a; } return sobra > 0; };
   const arquivos = pagina ? new Map() : listarArquivos(), salas = criarSalas({ limites, podeComecar: temTrafego });
+  const origem = pagina && new URL(pagina).origin;
   let laco = null, pulso = null, desligando = false;
 
   const web = http.createServer((q, r) => {
@@ -68,7 +69,9 @@ function criarServidor({ limites, proxy = false, pulsoMs = 10000, pagina = '', t
     soquete.on('error', () => {});
     let u; try { u = new URL(q.url, 'http://x'); } catch { return soquete.destroy(); }
     if (u.pathname !== '/salas' || desligando) return soquete.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
-    wss.handleUpgrade(q, soquete, cabeca, w => receber(w, ipDe(q), u.searchParams.get('v')));
+    // Cópia do jogo publicada em outro site precisa do próprio servidor.
+    const deFora = !!origem && !!q.headers.origin && q.headers.origin !== origem;
+    wss.handleUpgrade(q, soquete, cabeca, w => { if (deFora) w.close(1008, 'origem'); else receber(w, ipDe(q), u.searchParams.get('v')); });
   });
 
   function receber(w, ip, versao) {

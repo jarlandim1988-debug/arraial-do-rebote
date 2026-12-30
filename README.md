@@ -58,8 +58,8 @@ A página fica no GitHub Pages e o servidor das salas em qualquer lugar que rode
 | Variável do servidor | Para que serve |
 |---|---|
 | `PORT` | Porta. Sem ela, 3000. |
-| `PAGINA` | Endereço da página. Com ela, o servidor cuida só das salas e manda para lá quem abrir o endereço dele. |
-| `TRAFEGO_MB` e `TRAFEGO_MB_POR_DIA` | Teto de tráfego: quanto pode gastar de uma vez e quanto recupera por dia. Sem elas, não há teto. |
+| `PAGINA` | Endereço da página. Com ela, o servidor cuida só das salas, manda para lá quem abrir o endereço dele e recusa cópias do jogo em outros sites. |
+| `TRAFEGO_MB` e `TRAFEGO_MB_POR_DIA` | Teto de tráfego: quanto pode gastar de uma vez e quanto recupera por dia. Fica na memória, então recomeça quando o servidor dorme ou reinicia. Sem elas, não há teto. |
 | `ATRAS_DE_PROXY` | Use `1` se houver um proxy na frente, para os limites valerem por pessoa. No Render já é automático. |
 
 No plano gratuito o servidor dorme depois de 15 minutos sem ninguém, e a primeira pessoa espera cerca de 1 minuto. O limite de salas ao mesmo tempo fica no começo de `servidor/salas.js`.

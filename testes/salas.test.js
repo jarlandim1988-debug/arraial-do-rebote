@@ -129,6 +129,16 @@ test('sala parada fecha sozinha e libera o servidor para dormir', () => {
   pular(2 * 60000); assert.equal(a.fechada, 'parada'); passar(16); assert.equal(lista(ligar()).length, 0);
 });
 
+test('aba esquecida no meio da partida também fecha, senão o servidor nunca dorme', () => {
+  const { ligar, passar, pular } = mesa(), a = ligar(), b = ligar(), { id } = criar(a, true).sala; b.diz('entrar', { sala: id, bicho: 1 }); a.diz('comecar'); passar(3000); a.diz('longe'); b.diz('longe');
+  pular(9 * 60000); assert.equal(a.fechada, null); a.diz('perto'); passar(100); a.diz('longe'); pular(9 * 60000); assert.equal(a.fechada, null, 'voltar adia');
+  pular(2 * 60000); assert.equal(a.fechada, 'parada'); assert.equal(b.fechada, 'parada'); assert.equal(lista(ligar()).length, 0);
+});
+
+test('quem só assiste à partida, sem mexer, não é tirado dela', () => {
+  const { s, ligar, passar } = mesa({ limites: { parada: 2000 } }), a = ligar(); criar(a, false); a.diz('comecar'); passar(9000); assert.equal(a.fechada, null); assert.ok(s.numeros().jogando);
+});
+
 test('limites: salas por minuto, total de salas, conexões por pessoa e no total', () => {
   const m = mesa({ limites: { salas: 5, criarPorMinuto: 3, porIp: 4, conexoes: 7 } }), a = [m.ligar('a'), m.ligar('a'), m.ligar('a'), m.ligar('a')];
   assert.ok(a.every(c => c.aceita)); assert.equal(m.ligar('a').aceita, false); for (let i = 0; i < 3; i++) assert.equal(criar(a[i], true).t, 'entrou'); assert.equal(criar(a[3], true).por, 'muitas');
