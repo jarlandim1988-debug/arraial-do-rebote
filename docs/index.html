@@ -151,14 +151,26 @@ kbd{font:700 14px/1 "Baloo 2",sans-serif;background:var(--creme);color:var(--tin
 .etiqueta{position:absolute;left:0;top:0;background:var(--creme);color:var(--tinta);font-weight:800;border-radius:9px;padding:2px 11px;white-space:nowrap}
 .etiqueta::after{content:"";position:absolute;left:50%;top:100%;border:8px solid transparent;border-top-color:var(--creme);margin-left:-8px}
 #faixa{position:absolute;left:50%;bottom:calc(18px + var(--b));transform:translateX(-50%);background:var(--tinta);border-radius:14px;padding:10px 12px 10px 18px;display:flex;align-items:center;gap:14px;pointer-events:auto;font-weight:700;width:max-content;max-width:calc(100% - 24px)}
-@media(max-aspect-ratio:6/5){.toque.jogando #faixa{bottom:calc(124px + var(--b))}}   /* acima do botão de chutar */
+/* no toque o aviso fica acima dos botões (em pé) ou entre eles (deitado) */
+@media(max-aspect-ratio:6/5){.toque.jogando #faixa{bottom:calc(124px + var(--b))}}
+@media(min-aspect-ratio:6/5){.toque.jogando #faixa{--e:calc(2*var(--bt) + 36px + var(--l));--d:calc(122px + var(--r));left:calc((100% + var(--e) - var(--d))/2);max-width:calc(100% - var(--e) - var(--d))}}
 #faixa button{background:var(--amarelo);color:var(--tinta);border-radius:10px;min-height:44px;padding:6px 16px;font-weight:800;flex:none}
 
-/* botões de chute no toque */
+/* botões do toque: setas de um lado e chute do outro, um polegar para cada */
 .chute{position:fixed;width:92px;height:92px;border-radius:50%;background:var(--amarelo);color:var(--tinta);font:400 17px/1 var(--titulo);box-shadow:0 6px 0 #c98a0c;touch-action:none;display:none}
 .chute.apertado{transform:translateY(5px);box-shadow:0 1px 0 #c98a0c}
+:root{--bt:clamp(72px,23vw,92px)}
+@media(min-aspect-ratio:6/5){:root{--bt:clamp(60px,10.5vw,92px)}}
+.mover{position:fixed;display:none;gap:6px;touch-action:none}
+.seta{width:var(--bt);height:var(--bt);border-radius:24px;background:var(--creme);color:var(--tinta);box-shadow:0 6px 0 #c9b48c;display:grid;place-items:center;touch-action:none}
+.seta svg{width:56%;fill:none;stroke:currentColor;stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
+.seta.apertado{transform:translateY(5px);box-shadow:0 1px 0 #c9b48c;background:var(--amarelo)}
+.toque.jogando #mover0{display:flex;left:calc(16px + var(--l));bottom:calc(18px + var(--b))}
+.toque.jogando.dois #mover1{display:flex;right:calc(16px + var(--r));top:calc(76px + var(--t));rotate:180deg}
 .toque.jogando #chute0{display:block;right:calc(16px + var(--r));bottom:calc(18px + var(--b))}
 .toque.jogando.dois #chute1{display:block;left:calc(16px + var(--l));top:calc(76px + var(--t));rotate:180deg}
+
+.toque.jogando.cartao :is(#mover0,#mover1,#chute0,#chute1){display:none}   /* com o resultado na tela não há o que apertar */
 
 /* caixas de pausa e resultado */
 .veu{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(42,18,32,.62);overflow:auto}
@@ -193,6 +205,8 @@ h2{font:400 clamp(26px,5vw,34px)/1.08 var(--titulo);text-wrap:balance}
 <div id="avisos"><div id="conta" hidden></div><div id="faixa" hidden></div></div>
 <button class="chute" id="chute0" type="button">Chutar</button>
 <button class="chute" id="chute1" type="button">Chutar</button>
+<div class="mover" id="mover0"><button class="seta" type="button" aria-label="Mover para a esquerda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 4.500 8 12l7.500 7.500"/></svg></button><button class="seta" type="button" aria-label="Mover para a direita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 4.500 16 12l-7.500 7.500"/></svg></button></div>
+<div class="mover" id="mover1"><button class="seta" type="button" aria-label="Mover para a esquerda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 4.500 8 12l7.500 7.500"/></svg></button><button class="seta" type="button" aria-label="Mover para a direita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 4.500 16 12l-7.500 7.500"/></svg></button></div>
 
 <main class="painel" id="menu">
   <div class="varal" aria-hidden="true"></div>

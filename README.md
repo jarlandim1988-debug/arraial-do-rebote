@@ -13,7 +13,7 @@ Quatro bichos em carrinhos de rolimã, um em cada lado da arena. Os tambores dos
 | | Mover | Chutar |
 |---|---|---|
 | Computador | `←` `→`, `A` `D` ou o mouse | `espaço` ou clique |
-| Celular | arrastar o dedo | toque rápido ou o botão |
+| Celular | botões de seta, ou arrastar o dedo | botão, ou toque rápido na arena |
 | Dois no mesmo teclado | `A` `D` e `←` `→` | `W` e `↑` |
 
 São três arenas: **Terreiro**, **Fogueira** (laranja em brasa tira duas vidas) e **Ventania** (o vento entorta as laranjas).

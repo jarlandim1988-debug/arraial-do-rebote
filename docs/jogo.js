@@ -54,7 +54,7 @@ const Jogo = (() => {
     $('tituloBicho0').textContent = cfg.jogadores === 2 ? 'Bicho do jogador 1' : 'Seu bicho';
     $('dicaArena').textContent = ARENAS[cfg.arena];
     $('teclas').innerHTML = toque
-      ? (cfg.jogadores === 2 ? 'Um de cada lado do aparelho: arraste para mover e toque para chutar.' : 'Arraste o dedo para mover e toque para chutar.')
+      ? (cfg.jogadores === 2 ? 'Um de cada lado do aparelho, cada um com suas setas e seu botão de chutar.' : 'Segure as setas para mover e toque em Chutar. Se preferir, arraste o dedo.')
       : (cfg.jogadores === 2 ? 'Jogador 1: <kbd>A</kbd> <kbd>D</kbd> movem, <kbd>W</kbd> chuta. Jogador 2: <kbd>←</kbd> <kbd>→</kbd> movem, <kbd>↑</kbd> chuta.' : '<kbd>←</kbd> <kbd>→</kbd> ou o mouse movem. <kbd>espaço</kbd> ou clique chuta.');
     for (const id of ['somMenu', 'somPausa']) $(id).textContent = cfg.som ? 'Som ligado' : 'Som desligado';
     $('somJogo') && ($('somJogo').innerHTML = iconeSom(), $('somJogo').setAttribute('aria-label', cfg.som ? 'Desligar o som' : 'Ligar o som'));
@@ -109,7 +109,7 @@ const Jogo = (() => {
     for (const p of document.querySelectorAll('.painel')) p.hidden = true;
     $('pausa').hidden = $('fim').hidden = true; $('placar').hidden = false;
     document.body.className = 'jogando' + (toque ? ' toque' : '') + (dois() ? ' dois' : '');
-    montarPlacar(); enquadrar(); teclas.clear(); Object.assign(mao[0], parada()); Object.assign(mao[2], parada()); $('tela').focus({ preventScroll: true });
+    montarPlacar(); enquadrar(); teclas.clear(); soltarSetas(); Object.assign(mao[0], parada()); Object.assign(mao[2], parada()); $('tela').focus({ preventScroll: true });
     Som.abafar(false); Som.tocarMusica(116, true);
     narrar(`Rodada ${rodada}. ${ARENAS[arena]}`);
   }
@@ -229,7 +229,7 @@ const Jogo = (() => {
     $('proxima').onclick = () => { som('botao'); if (rede) rede.comecar(); else if (campeao) novaPartida(); else { rodada++; novaRodada(); } };
     $('voltarMenu').onclick = () => { if (!rede) abrirMenu(); else if (campeao) rede.verSala(); else rede.sair(); };
     // No online o foco fica no cartão: quem ainda está apertando espaço para chutar não pode sair da sala nem recomeçar para todos.
-    $('fim').hidden = false; enquadrar(); (rede ? $('fim').querySelector('.caixa') : $('proxima')).focus({ preventScroll: true });
+    document.body.classList.add('cartao'); $('fim').hidden = false; enquadrar(); (rede ? $('fim').querySelector('.caixa') : $('proxima')).focus({ preventScroll: true });
     narrar($('tituloFim').textContent + ' ' + $('textoFim').textContent);
   }
   $('sair').onclick = () => { if (rede) rede.sair(); else abrirMenu(); };
@@ -238,7 +238,7 @@ const Jogo = (() => {
 
   function pausar(sim) {
     if (sim && !(fase === 'rodada' || fase === 'contagem')) return;
-    parado = sim && !rede; $('pausa').hidden = !sim; if (!sim) Som.acordar(); Som.abafar(sim); teclas.clear();
+    parado = sim && !rede; $('pausa').hidden = !sim; if (!sim) Som.acordar(); Som.abafar(sim); teclas.clear(); soltarSetas();
     $('tituloPausa').textContent = rede ? 'A partida continua' : 'Pausado'; $('recomecar').hidden = !!rede; $('sair').textContent = rede ? 'Sair da sala' : 'Sair para o menu';
     $('atraso').hidden = !rede; if (rede) $('atraso').textContent = `Atraso da internet: ${Math.round(rede.atraso() * 1000)} ms`;
     if (sim) $('continuar').focus({ preventScroll: true }); else $('tela').focus({ preventScroll: true });
@@ -270,7 +270,7 @@ const Jogo = (() => {
     return s === 0 && tem('KeyW', 'Space', 'ArrowUp', 'Enter', 'NumpadEnter');
   }
   function lerMao(s, dt) {
-    const m = mao[s], p = g.jogadores[s]; m.dir = dirDe(s); if (m.dir) m.alvo = null;
+    const m = mao[s], p = g.jogadores[s]; m.dir = dirDe(s) || daSeta(s, dt); if (m.dir) m.alvo = null;
     m.chute = chutaDe(s) || pulso[s] > 0; pulso[s] = Math.max(0, pulso[s] - dt);
     if (m.chute && p.chuteT < 0 && !p.fora && fase === 'rodada') som('avanco');
     return m;
@@ -314,7 +314,34 @@ const Jogo = (() => {
     const b = $(id);
     b.addEventListener('pointerdown', e => { e.preventDefault(); if (emJogo()) pulso[s] = 0.06; b.classList.add('apertado'); });
     for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('apertado'));
+    b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   });
+
+  // Setas na tela: valem enquanto houver um dedo nelas, e deslizar para o outro lado inverte sem levantar.
+  // Conta o lado da tela, não o botão: assim serve também para o par do jogador 2, que está de cabeça para baixo.
+  const setas = { 0: { caixa: $('mover0'), dedos: new Map(), lado: 0, resta: 0 }, 2: { caixa: $('mover1'), dedos: new Map(), lado: 0, resta: 0 } };
+  function acender(s) {
+    const q = setas[s], d = q.dedos.size ? q.lado : 0;
+    [...q.caixa.children].forEach((b, i) => b.classList.toggle('apertado', d !== 0 && (i === 1) === (s === 2 ? d < 0 : d > 0)));
+  }
+  function daSeta(s, dt) {
+    const q = setas[s], vale = q.dedos.size || q.resta > 0;   // o toque mais rápido, que cabe entre dois quadros, ainda dá um passinho
+    q.resta = Math.max(0, q.resta - dt); return vale ? q.lado : 0;
+  }
+  function soltarSetas() { for (const s of [0, 2]) { setas[s].dedos.clear(); setas[s].resta = 0; acender(s); } }
+  for (const s of [0, 2]) {
+    const q = setas[s], c = q.caixa;
+    const olhar = e => {
+      const b = c.getBoundingClientRect(), x = e.clientX - (b.left + b.right) / 2;
+      if (Math.abs(x) > 5 || !q.dedos.has(e.pointerId)) q.dedos.set(e.pointerId, x < 0 ? -1 : 1);
+      q.lado = q.dedos.get(e.pointerId); acender(s);
+    };
+    c.addEventListener('pointerdown', e => { e.preventDefault(); olhar(e); q.resta = 0.07; });
+    c.addEventListener('pointermove', e => { if (q.dedos.has(e.pointerId)) olhar(e); });
+    c.addEventListener('contextmenu', e => e.preventDefault());
+    c.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // sem lupa, zoom nem "voltar" do iPhone ao deslizar
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (q.dedos.delete(e.pointerId)) { for (const d of q.dedos.values()) q.lado = d; acender(s); } });
+  }
 
   // ---------- enquadramento ----------
   function enquadrar(ja) {
@@ -330,10 +357,13 @@ const Jogo = (() => {
       let baixo = emPe ? H - $('chute0').getBoundingClientRect().top + 6 : 12;
       if (!$('faixa').hidden) baixo = Math.max(baixo, H - $('faixa').getBoundingClientRect().top + 8);
       r.y = topo; r.h = H - topo - baixo;
-      if (toque && W / H >= 1.2) { r.x = 110; r.w = W - 220; }
+      if (toque && !emPe) { // deitado: a arena fica entre os botões
+        const bs = [...document.querySelectorAll('.mover,.chute')].map(e => e.getBoundingClientRect()).filter(b => b.width);
+        r.x = Math.max(m, ...bs.filter(b => b.left < W / 2).map(b => b.right + 10)); r.w = Math.min(W - m, ...bs.filter(b => b.left >= W / 2).map(b => b.left - 10)) - r.x;
+      }
       if (!$('fim').hidden) { // o cartão do resultado fica ao lado (ou embaixo) da arena, nunca em cima do vencedor
-        const c = $('fim').querySelector('.caixa').getBoundingClientRect();
-        if (c.width < W * 0.6) { r.x = m; r.w = c.left - 2 * m; r.h = H - topo - 12; } else r.h = c.top - topo - m;
+        const c = $('fim').querySelector('.caixa').getBoundingClientRect(), deLado = matchMedia('(min-width:680px) and (min-aspect-ratio:9/10)').matches;   // a mesma regra do index.html
+        if (deLado) { r.x = m; r.w = c.left - 2 * m; r.h = H - topo - 12; } else r.h = c.top - topo - m;
       }
     }
     r.w = Math.max(80, r.w); r.h = Math.max(80, r.h);
@@ -439,8 +469,8 @@ const Jogo = (() => {
     requestAnimationFrame(t => { antes = t; requestAnimationFrame(quadro); });
     return true;
   }
-  // Para depurar pelo console: arraial.jogo(), arraial.avancar(segundos)
-  window.arraial = { jogo: () => g, fase: () => fase, avancar: s => { for (let i = 0; i < s * 60; i++) avancar(1 / 60); } };
+  // Para depurar pelo console: arraial.jogo(), arraial.avancar(segundos), arraial.passo(duração de um quadro)
+  window.arraial = { jogo: () => g, fase: () => fase, avancar: s => { for (let i = 0; i < s * 60; i++) avancar(1 / 60); }, passo: avancar };
   return {
     cfg, guardar, ARENAS, som, narrar, vitrine, painel, abrirMenu, retratos: () => BICHOS.map(b => ({ ...b, retrato: BICHOS_3D[b.id].retrato })),
     acordarSom: () => { Som.acordar(); Som.ligar(cfg.som); }, rodadaOnline, novaPrevisao: () => { if (rede) novaPrevisao(); }, previsao: () => rede && rede.previsao, acontecer: e => { if (rede) reagir(e); },
