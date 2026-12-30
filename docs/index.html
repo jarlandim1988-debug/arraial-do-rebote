@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Arraial do Rebote</title>
+<meta name="description" content="Jogo de arena em 3D com clima de festa junina, direto no navegador. Quatro bichos em carrinhos de rolimã defendem cada um o seu gol. Jogue sozinho, em dois no mesmo aparelho ou online, em salas públicas ou privadas.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1220">
+<link rel="icon" href="icones/icone-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icones/icone-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="manifest" href="app.webmanifest">
+<!-- Como o link aparece quando alguém manda numa conversa. O endereço da imagem precisa ser completo. -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Arraial do Rebote">
+<meta property="og:description" content="Quatro bichos, quatro gols e uma chuva de laranjas. Jogue com a turma direto no navegador.">
+<meta property="og:url" content="https://jarlandim1988-debug.github.io/arraial-do-rebote/">
+<meta property="og:image" content="https://jarlandim1988-debug.github.io/arraial-do-rebote/icones/capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Endereço do servidor das salas (wss://…/salas). Vazio: o mesmo servidor que entregou esta página. -->
+<meta name="salas" content="">
+<style>
+@font-face{font-family:Chango;font-weight:400;font-display:swap;src:url(fontes/chango.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:500;font-display:swap;src:url(fontes/baloo-2-500.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:700;font-display:swap;src:url(fontes/baloo-2-700.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(fontes/baloo-2-800.woff2) format("woff2")}
+:root{color-scheme:dark;--petroleo:#0d4a50;--fundo:#08363c;--creme:#fff1d6;--amarelo:#ffc72e;--barro:#c8552f;--tinta:#2a1220;--titulo:Chango,"Cooper Black","Arial Rounded MT Bold",Impact,sans-serif;
+--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--tinta);color:var(--creme);font:500 16px/1.4 "Baloo 2","Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+[hidden]{display:none!important}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2,legend,p{margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--creme);outline-offset:3px}
+
+/* fileira de bandeirinhas */
+.varal{display:flex;height:34px;border-top:3px solid var(--creme);overflow:hidden;flex:none}
+.varal i{flex:1 0 26px;margin:0 2px;clip-path:polygon(0 0,100% 0,100% 100%,50% 68%,0 100%);background:#e8402f}
+.varal i:nth-child(5n+2){background:var(--amarelo)}.varal i:nth-child(5n+3){background:var(--creme)}.varal i:nth-child(5n+4){background:#2b9691}.varal i:nth-child(5n){background:#ff7ab8}
+
+/* painéis: menu e telas do online */
+.painel{position:fixed;left:0;right:0;bottom:0;max-height:68%;display:flex;flex-direction:column;background:rgba(13,74,80,.985)}
+#online{max-height:84%}
+.folha{display:flex;flex-direction:column;min-height:0;flex:1}
+.rola{overflow-y:auto;padding:14px calc(18px + var(--r)) 14px calc(18px + var(--l));display:grid;gap:12px;align-content:start}
+.pe{flex:none;padding:10px calc(18px + var(--r)) calc(16px + var(--b)) calc(18px + var(--l));box-shadow:0 -10px 14px -6px var(--petroleo);position:relative}
+h1{font:400 clamp(24px,7.2vw,34px)/1.02 var(--titulo);text-wrap:balance}
+.resumo{line-height:1.35;max-width:46ch}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;padding:0 0 5px}
+.opcoes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--fundo);border-radius:12px;padding:4px;gap:4px}
+.opcoes label,.bichos label{position:relative;cursor:pointer}
+.opcoes input,.bichos input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opcoes span{display:grid;place-items:center;min-height:44px;border-radius:9px;font-weight:700;padding:2px 1px;font-size:15px;text-align:center;line-height:1.1}
+.opcoes label:hover span{background:rgba(255,241,214,.12)}
+.opcoes input:checked+span{background:var(--creme);color:var(--tinta)}
+.opcoes input:focus-visible+span,.bichos input:focus-visible+span{outline:3px solid var(--creme);outline-offset:2px}
+.dica{font-size:15px;line-height:1.3;padding-top:6px;min-height:2.6em}
+.bichos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bichos span{display:block;border-radius:14px;background:var(--c);color:var(--tinta);font-weight:800;text-align:center;overflow:hidden;opacity:.86;line-height:1.5;transition:opacity .15s,transform .15s}
+.bichos img{display:block;width:100%;aspect-ratio:1.16;object-fit:cover;object-position:50% 20%;pointer-events:none}
+.bichos label:hover span{opacity:.95}
+.bichos input:checked+span{opacity:1;box-shadow:0 0 0 4px var(--creme);transform:translateY(-2px)}
+.grande{min-height:56px;border-radius:14px;background:var(--amarelo);color:var(--tinta);font:400 23px/1 var(--titulo);padding:12px 22px;width:100%;position:relative;overflow:hidden;box-shadow:0 5px 0 #c98a0c}
+.grande:hover{background:#ffd45c}.grande:active{transform:translateY(4px);box-shadow:0 1px 0 #c98a0c}
+.grande:disabled{background:#8fa79c;box-shadow:0 5px 0 #5d766d;cursor:progress}
+.grande b{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,199,46,.85);transition:width .25s}
+.grande em{position:relative;font-style:normal}
+.grande.claro{background:var(--creme);box-shadow:0 5px 0 #c9b48c}.grande.claro:hover{background:#fff8ea}.grande.claro:active{box-shadow:0 1px 0 #c9b48c}.grande.claro:disabled{background:#8fa79c;box-shadow:0 5px 0 #5d766d}
+.pe.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:12px}.pe.duas .grande{font-size:clamp(14px,4.3vw,18px);padding-inline:6px}
+.pe.linha{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}.pe.linha .liso{padding-inline:18px}.pe.linha .grande{padding-inline:10px}
+.liso{min-height:48px;border-radius:12px;background:var(--fundo);font-weight:700;padding:8px 16px}
+.liso:hover{background:#06292e}
+.lado{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3.4fr);gap:12px}.lado.igual{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.teclas{font-size:15px;line-height:1.35}
+kbd{font:700 14px/1 "Baloo 2",sans-serif;background:var(--creme);color:var(--tinta);border-radius:5px;padding:3px 7px 2px;display:inline-block}
+@media(min-width:680px) and (min-aspect-ratio:9/10){
+  .painel,#online{right:auto;top:0;max-height:none;width:clamp(330px,33vw,440px)}
+  .rola{padding:22px 26px 12px calc(26px + var(--l));gap:15px;margin-top:auto}.pe{padding:12px 26px 26px calc(26px + var(--l));margin-bottom:auto}
+  h1{font-size:clamp(34px,3.5vw,50px)}
+}
+@media(max-height:560px) and (min-aspect-ratio:9/10){.rola{gap:10px;padding-top:10px}.pe{padding-block:8px 14px}h1{font-size:26px}.pe.duas .grande{font-size:15px}}
+@media(max-width:679px) and (max-height:820px){.resumo{display:none}}
+
+/* online */
+#online h1{outline:none}
+#tituloSala{font-size:clamp(23px,6.4vw,30px)}
+.sub{font:700 16px/1.4 "Baloo 2","Trebuchet MS",sans-serif}
+.bloco{display:grid;gap:8px}
+.recado{background:var(--fundo);border-radius:12px;padding:10px 14px;line-height:1.3}.recado.ruim{background:#8d2f22}
+.vazio{line-height:1.35}
+.salas{list-style:none;margin:0;padding:0;display:grid;gap:8px}.salas:empty{display:none}
+.sala{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;background:var(--fundo);border-radius:14px;padding:8px 8px 8px 14px;text-align:left;min-height:58px}
+.sala:hover:enabled{background:#06292e}.sala b{display:block;font-weight:800;font-size:17px;line-height:1.2}.sala small{display:block;font-size:14px;line-height:1.2}
+.sala em{font-style:normal;font-weight:800;background:var(--amarelo);color:var(--tinta);border-radius:10px;padding:9px 13px}.sala:disabled{cursor:default}.sala:disabled em{background:none;color:var(--creme)}
+.lotacao{display:grid;grid-template-columns:repeat(2,9px);gap:4px}.lotacao i{width:9px;height:9px;border-radius:50%;background:#2f6970}.lotacao i.tem{background:var(--amarelo)}
+.campo{display:grid;gap:4px;font-weight:700}
+.campo input{font:700 18px/1.2 "Baloo 2","Trebuchet MS",sans-serif;min-height:48px;width:100%;border:0;border-radius:12px;background:var(--creme);color:var(--tinta);padding:6px 14px;-webkit-user-select:text;user-select:text}
+.campo input::placeholder{color:#8a6f63;opacity:1}
+#codigo{font:400 20px/1.2 var(--titulo);text-transform:uppercase;letter-spacing:.1em}#codigo::placeholder{letter-spacing:.1em}
+.codigo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#codigoSala{font:400 clamp(22px,7.1vw,32px)/1 var(--titulo);letter-spacing:.08em;color:var(--amarelo);-webkit-user-select:all;user-select:all}
+@media(min-width:680px) and (min-aspect-ratio:9/10){#codigoSala{font-size:clamp(21px,2.2vw,30px)}}
+.codigo .liso{flex:none}.codigo .liso:only-child,#codigoSala[hidden]+.liso{flex:1}
+.mesa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lugar{display:block;border-radius:14px;background:#1d5a61;color:var(--creme);overflow:hidden;padding:0 4px 6px;text-align:center;line-height:1.15}
+.lugar img{display:block;width:calc(100% + 8px);margin:0 -4px;aspect-ratio:1.16;object-fit:cover;object-position:50% 20%;pointer-events:none}
+.lugar b,.lugar small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lugar b{font-weight:800;font-size:15px}.lugar small{font-weight:700;font-size:12px}
+.lugar img{filter:saturate(.45);opacity:.75}.lugar:hover:enabled{background:#26707a}
+.lugar.gente,.lugar.eu,.lugar.eu:hover:enabled{background:var(--c);color:var(--tinta);cursor:default}.lugar.gente img,.lugar.eu img{filter:none;opacity:1}.lugar.eu{box-shadow:0 0 0 4px var(--creme)}
+@media(max-width:1150px),(max-height:560px){.lugar b{font-size:13px}}
+@media(max-width:679px),(max-height:560px){.sala{gap:9px}.sala small{font-size:13px}.lugar{padding-inline:2px}.lugar img{width:calc(100% + 4px);margin-inline:-2px}}
+
+/* placar */
+#placar{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:flex-start;justify-content:center;padding:calc(10px + var(--t)) calc(10px + var(--r)) 0 calc(10px + var(--l));pointer-events:none}
+.ficha{flex:1 1 0;max-width:190px;height:50px;display:flex;align-items:center;gap:4px;background:var(--c);color:var(--tinta);border-radius:12px;padding-right:10px;position:relative;transition:filter .3s,opacity .3s}
+.ficha img{width:52px;height:58px;object-fit:cover;object-position:50% 0;margin:-8px 0 0 -2px;flex:none}
+.ficha div{flex:1;font-weight:800;line-height:1.05;overflow:hidden}
+.ficha small{display:block;font-weight:700;font-size:13px}
+.ficha strong{font:400 27px/1 var(--titulo);min-width:1.2em;text-align:right}
+.ficha.fora{background:#4d3543;color:#cbb7ae}.ficha.fora img{filter:grayscale(1);opacity:.55}
+.ficha.levou{animation:levou .38s}.ficha.ganhou{animation:ganhou .5s}
+.trofeus{position:absolute;left:54px;bottom:-9px;display:flex;gap:3px}
+.trofeus i{width:13px;height:16px;clip-path:polygon(0 0,100% 0,100% 100%,50% 68%,0 100%);background:var(--creme)}
+@keyframes levou{0%{transform:none}25%{transform:translate(-5px,3px) rotate(-3deg)}60%{transform:translate(5px,-1px) rotate(2deg)}}
+@keyframes ganhou{40%{transform:translateY(-5px) scale(1.06)}}
+.icone{pointer-events:auto;flex:none;width:50px;height:50px;border-radius:12px;background:var(--petroleo);display:grid;place-items:center}
+.icone:hover{background:#12626a}
+.icone svg{width:24px;height:24px;fill:none;stroke:var(--creme);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:940px){.ficha small{display:none}}
+@media(max-width:760px){.ficha div{display:none}.ficha{justify-content:space-between;padding-right:8px}.trofeus{left:auto;right:8px}#somJogo{display:none}}
+@media(max-width:430px){.ficha img{width:40px;height:50px;margin:-6px 0 0 -3px}.ficha{height:44px}.ficha strong{font-size:22px}.icone{width:44px;height:44px}#placar{gap:5px;padding-left:calc(8px + var(--l));padding-right:calc(8px + var(--r))}}
+@media(max-width:385px){.ficha{gap:2px;padding-right:7px}.ficha img{width:33px}.ficha strong{font-size:19px}}
+
+/* avisos por cima da arena */
+#avisos{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#conta{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;padding:0 20px}
+#conta b{font:400 clamp(90px,22vmin,190px)/1 var(--titulo);color:var(--amarelo);-webkit-text-stroke:10px var(--tinta);paint-order:stroke fill;animation:bate .7s both}
+#conta p{background:var(--tinta);border-radius:12px;padding:8px 16px;font-weight:700;max-width:38ch;text-wrap:balance}
+@keyframes bate{0%{transform:scale(1.7);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:.0;transform:scale(.92)}}
+.solto{position:absolute;left:0;top:0;white-space:nowrap}
+.solto b{display:block;font:800 42px/1 "Baloo 2","Trebuchet MS",sans-serif;-webkit-text-stroke:7px var(--tinta);paint-order:stroke fill;animation:sobe 1s both}
+.solto.dica-jogo{padding:0;min-height:0}.solto.dica-jogo b{font:400 clamp(19px,5.2vw,32px)/1.1 var(--titulo)}
+@keyframes sobe{0%{transform:translateY(12px) scale(.6);opacity:0}18%{transform:translateY(0) scale(1.1);opacity:1}70%{opacity:1}100%{transform:translateY(-56px);opacity:0}}
+.etiqueta{position:absolute;left:0;top:0;background:var(--creme);color:var(--tinta);font-weight:800;border-radius:9px;padding:2px 11px;white-space:nowrap}
+.etiqueta::after{content:"";position:absolute;left:50%;top:100%;border:8px solid transparent;border-top-color:var(--creme);margin-left:-8px}
+#faixa{position:absolute;left:50%;bottom:calc(18px + var(--b));transform:translateX(-50%);background:var(--tinta);border-radius:14px;padding:10px 12px 10px 18px;display:flex;align-items:center;gap:14px;pointer-events:auto;font-weight:700;width:max-content;max-width:calc(100% - 24px)}
+@media(max-aspect-ratio:6/5){.toque.jogando #faixa{bottom:calc(124px + var(--b))}}   /* acima do botão de chutar */
+#faixa button{background:var(--amarelo);color:var(--tinta);border-radius:10px;min-height:44px;padding:6px 16px;font-weight:800;flex:none}
+
+/* botões de chute no toque */
+.chute{position:fixed;width:92px;height:92px;border-radius:50%;background:var(--amarelo);color:var(--tinta);font:400 17px/1 var(--titulo);box-shadow:0 6px 0 #c98a0c;touch-action:none;display:none}
+.chute.apertado{transform:translateY(5px);box-shadow:0 1px 0 #c98a0c}
+.toque.jogando #chute0{display:block;right:calc(16px + var(--r));bottom:calc(18px + var(--b))}
+.toque.jogando.dois #chute1{display:block;left:calc(16px + var(--l));top:calc(76px + var(--t));rotate:180deg}
+
+/* caixas de pausa e resultado */
+.veu{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(42,18,32,.62);overflow:auto}
+#fim{background:none;place-items:end center;padding-bottom:calc(16px + var(--b));pointer-events:none}#fim .caixa{pointer-events:auto}
+@media(min-width:680px) and (min-aspect-ratio:9/10){#fim{place-items:center end;padding:80px calc(26px + var(--r)) 16px}#fim .caixa{width:clamp(340px,46vw,400px)}}
+.caixa{outline:none;background:var(--petroleo);border-radius:20px;width:min(430px,100%);overflow:hidden}
+.caixa .miolo{padding:16px 22px 22px;display:grid;gap:12px}
+h2{font:400 clamp(26px,5vw,34px)/1.08 var(--titulo);text-wrap:balance}
+.botoes{display:grid;gap:12px}
+.caixa .grande{font-size:clamp(18px,5.9vw,23px);padding-inline:10px}
+.linhas{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.linhas li{display:grid;grid-template-columns:44px minmax(0,1fr) auto 52px;gap:10px;align-items:center;background:var(--fundo);border-radius:11px;padding:0 12px 0 4px;font-weight:700;height:44px}
+.linhas img{width:42px;height:44px;object-fit:cover;object-position:50% 0}
+.linhas .trofeus{position:static}.linhas .trofeus i{width:16px;height:20px}.linhas .trofeus i.vazio{background:#1a5c62}
+.linhas .dono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.atraso{font-size:15px;text-align:center}
+.linhas span:last-child{text-align:right;font-size:14px;line-height:1.05}
+@media(max-height:520px){
+  .veu .varal,#textoFim{display:none}.veu{padding:8px 16px}#fim{padding-top:calc(66px + var(--t));padding-bottom:8px}
+  .caixa .miolo{gap:8px;padding:12px 16px 14px}.linhas{gap:4px}.linhas li{height:34px}.linhas img{height:34px}
+  .caixa .grande{min-height:48px;font-size:14px;padding:8px 5px}.caixa .liso{line-height:1.1;padding:4px 8px}.botoes,#pausa .miolo{grid-template-columns:1fr 1fr;gap:8px}
+  #pausa h2,#pausa .grande,#sair{grid-column:1/-1}h2{font-size:24px}
+}
+#erro{position:fixed;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:var(--petroleo)}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#conta b,.solto b{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="tela" tabindex="-1" aria-label="Arena do jogo vista de cima"></canvas>
+
+<div id="placar" hidden></div>
+<div id="avisos"><div id="conta" hidden></div><div id="faixa" hidden></div></div>
+<button class="chute" id="chute0" type="button">Chutar</button>
+<button class="chute" id="chute1" type="button">Chutar</button>
+
+<main class="painel" id="menu">
+  <div class="varal" aria-hidden="true"></div>
+  <form class="folha" id="opcoes"><div class="rola">
+    <h1>Arraial do Rebote</h1>
+    <p class="resumo">Cada bicho defende o seu lado da arena. Quem deixar passar dez laranjas sai da roda, e o último que sobrar vence.</p>
+    <fieldset><legend id="tituloBicho0">Seu bicho</legend><div class="bichos" id="bichos0"></div></fieldset>
+    <fieldset id="segundo" hidden><legend>Bicho do jogador 2</legend><div class="bichos" id="bichos1"></div></fieldset>
+    <div class="lado">
+      <fieldset><legend>Jogadores</legend><div class="opcoes">
+        <label><input type="radio" id="jog1" name="jogadores" value="1" checked><span>1</span></label>
+        <label><input type="radio" id="jog2" name="jogadores" value="2"><span>2</span></label></div></fieldset>
+      <fieldset><legend>Computador</legend><div class="opcoes" id="niveis">
+        <label><input type="radio" id="niv0" name="nivel" value="0"><span>Fácil</span></label>
+        <label><input type="radio" id="niv1" name="nivel" value="1" checked><span>Médio</span></label>
+        <label><input type="radio" id="niv2" name="nivel" value="2"><span>Difícil</span></label></div></fieldset>
+    </div>
+    <fieldset><legend>Arena</legend><div class="opcoes">
+      <label><input type="radio" id="are0" name="arena" value="terreiro" checked><span>Terreiro</span></label>
+      <label><input type="radio" id="are1" name="arena" value="fogueira"><span>Fogueira</span></label>
+      <label><input type="radio" id="are2" name="arena" value="ventania"><span>Ventania</span></label></div>
+      <p class="dica" id="dicaArena"></p></fieldset>
+    <p class="teclas" id="teclas"></p>
+    <div class="lado igual"><button class="liso" type="button" id="somMenu">Som ligado</button><button class="liso" type="button" id="telaCheia">Tela cheia</button></div>
+    </div><div class="pe duas"><button class="grande" id="jogar" type="submit" disabled><b id="barra"></b><em id="textoJogar">Carregando…</em></button><button class="grande claro" id="jogarOnline" type="button" disabled>Jogar online</button></div>
+  </form>
+</main>
+
+<section class="painel" id="online" aria-label="Jogar online" hidden>
+  <div class="varal" aria-hidden="true"></div>
+  <div class="folha" id="on-lista" hidden>
+    <div class="rola">
+      <h1 tabindex="-1">Jogar online</h1>
+      <p class="recado" id="recadoLista" role="status" hidden></p>
+      <button class="grande" id="denovo" type="button" hidden>Tentar de novo</button>
+      <div class="bloco" id="corpoLista" style="gap:18px">
+        <section class="bloco"><h2 class="sub">Salas públicas</h2><ul class="salas" id="salas"></ul><p class="vazio" id="semSalas" hidden>Nenhuma sala aberta agora. Crie uma e espere a turma chegar.</p></section>
+        <form class="bloco" id="formCodigo"><h2 class="sub">Sala privada</h2>
+          <div class="lado igual"><label class="campo">Seu nome<input id="nome" type="text" maxlength="12" autocomplete="nickname" spellcheck="false" enterkeyhint="next"></label>
+          <label class="campo">Código<input id="codigo" type="text" maxlength="9" placeholder="K74PW" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></label></div>
+          <p class="recado" id="recadoCodigo" role="alert" hidden></p>
+          <button class="liso" type="submit" data-pede>Entrar com o código</button></form>
+      </div>
+    </div>
+    <div class="pe linha"><button class="liso" id="sairOnline" type="button">Voltar</button><button class="grande" id="abrirCriar" type="button">Criar sala</button></div>
+  </div>
+  <form class="folha" id="on-criar" hidden>
+    <div class="rola">
+      <h1 tabindex="-1">Criar sala</h1>
+      <p class="recado" id="recadoCriar" role="alert" hidden></p>
+      <fieldset><legend>Quem pode entrar</legend><div class="opcoes">
+        <label><input type="radio" name="tipoSala" value="privada" checked><span>Privada</span></label>
+        <label><input type="radio" name="tipoSala" value="publica"><span>Pública</span></label></div><p class="dica" id="dicaTipo"></p></fieldset>
+      <label class="campo" id="campoNomeCriar">Seu nome<input id="nomeCriar" type="text" maxlength="12" autocomplete="nickname" spellcheck="false" enterkeyhint="done"></label>
+      <fieldset><legend>Arena</legend><div class="opcoes">
+        <label><input type="radio" name="arenaCriar" value="terreiro"><span>Terreiro</span></label>
+        <label><input type="radio" name="arenaCriar" value="fogueira"><span>Fogueira</span></label>
+        <label><input type="radio" name="arenaCriar" value="ventania"><span>Ventania</span></label></div></fieldset>
+      <fieldset><legend>Computador</legend><div class="opcoes">
+        <label><input type="radio" name="nivelCriar" value="0"><span>Fácil</span></label>
+        <label><input type="radio" name="nivelCriar" value="1"><span>Médio</span></label>
+        <label><input type="radio" name="nivelCriar" value="2"><span>Difícil</span></label></div></fieldset>
+    </div>
+    <div class="pe linha"><button class="liso" id="voltarLista" type="button">Voltar</button><button class="grande" type="submit" data-pede>Criar sala</button></div>
+  </form>
+  <div class="folha" id="on-sala" hidden>
+    <div class="rola">
+      <h1 tabindex="-1" id="tituloSala"></h1>
+      <p class="recado ruim" id="recadoSala" role="status" hidden></p>
+      <div class="bloco"><p id="tipoSala"></p><div class="codigo"><strong id="codigoSala"></strong><button class="liso" id="convidar" type="button">Convidar</button></div></div>
+      <fieldset><legend>Quem está na sala</legend><div class="mesa" id="mesa"></div><p class="dica">Toque num bicho livre para trocar o seu. Os lugares livres ficam com o computador.</p></fieldset>
+      <fieldset><legend>Arena</legend><div class="opcoes">
+        <label><input type="radio" name="arenaSala" value="terreiro"><span>Terreiro</span></label>
+        <label><input type="radio" name="arenaSala" value="fogueira"><span>Fogueira</span></label>
+        <label><input type="radio" name="arenaSala" value="ventania"><span>Ventania</span></label></div></fieldset>
+      <fieldset><legend>Computador</legend><div class="opcoes">
+        <label><input type="radio" name="nivelSala" value="0"><span>Fácil</span></label>
+        <label><input type="radio" name="nivelSala" value="1"><span>Médio</span></label>
+        <label><input type="radio" name="nivelSala" value="2"><span>Difícil</span></label></div></fieldset>
+    </div>
+    <div class="pe linha"><button class="liso" id="sairSala" type="button">Sair</button><button class="grande" id="comecar" type="button">Começar</button></div>
+  </div>
+</section>
+
+<div class="veu" id="pausa" role="dialog" aria-modal="true" aria-labelledby="tituloPausa" hidden><div class="caixa"><div class="varal" aria-hidden="true"></div><div class="miolo">
+  <h2 id="tituloPausa">Pausado</h2>
+  <button class="grande" id="continuar" type="button">Continuar</button>
+  <button class="liso" id="recomecar" type="button">Recomeçar a partida</button>
+  <button class="liso" id="somPausa" type="button">Som ligado</button>
+  <button class="liso" id="sair" type="button">Sair para o menu</button>
+  <p class="atraso" id="atraso" hidden></p>
+</div></div></div>
+
+<div class="veu" id="fim" role="dialog" aria-labelledby="tituloFim" hidden><div class="caixa" tabindex="-1"><div class="varal" aria-hidden="true"></div><div class="miolo">
+  <h2 id="tituloFim"></h2><p id="textoFim"></p>
+  <ul class="linhas" id="linhas"></ul>
+  <div class="botoes"><button class="grande" id="proxima" type="button"></button>
+  <button class="liso" id="voltarMenu" type="button">Voltar ao menu</button></div>
+</div></div></div>
+
+<div id="erro" hidden><h2>O jogo não abriu</h2><p id="textoErro"></p><button class="grande" id="tentar" type="button">Tentar de novo</button></div>
+<div class="so-leitor" aria-live="polite" id="narrador"></div>
+
+<script src="abrir.js"></script>
+<script src="lib/three.min.js" data-passo="35"></script>
+<script src="regras.js"></script>
+<script src="bichos.js" data-passo="80"></script>
+<script src="cena.js"></script>
+<script src="som.js"></script>
+<script src="pacote.js"></script>
+<script src="previsao.js"></script>
+<script src="rede.js"></script>
+<script src="jogo.js"></script>
+<script src="online.js"></script>
+</body>
+</html>

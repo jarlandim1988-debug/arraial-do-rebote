@@ -1,0 +1,20 @@
+# Servidor das salas online no plano gratuito do Render. A página do jogo fica no GitHub Pages (pasta docs).
+services:
+  - type: web
+    name: arraial-do-rebote
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /saude
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PAGINA
+        value: https://jarlandim1988-debug.github.io/arraial-do-rebote/
+      # O plano gratuito dá 5 GB por mês, somando todos os serviços da conta.
+      - key: TRAFEGO_MB
+        value: "800"
+      - key: TRAFEGO_MB_POR_DIA
+        value: "100"

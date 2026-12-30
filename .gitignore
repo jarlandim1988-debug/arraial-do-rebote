@@ -1,0 +1,7 @@
+node_modules/
+modelos/obra/
+modelos/previa/
+modelos/texturas/
+modelos/*.blend1
+*.log
+.env
